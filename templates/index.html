@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SaaS Devis IA</title>
+    <meta charset="utf-8">
+    <style>
+        body { background: #0a0a0a; color: #fff; font-family: Arial; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; background: #1a1a1a; padding: 30px; border-radius: 15px; }
+        .btn { background: #dc2626; color: white; padding: 12px 24px; border: none; border-radius: 6px; cursor: pointer; }
+        .btn:hover { background: #b91c1c; }
+        input, textarea { width: 100%; padding: 12px; margin: 10px 0; background: #262626; border: 1px solid #404040; color: #fff; border-radius: 6px; }
+        .secteur-btn { padding: 10px 20px; margin: 5px; background: #404040; border: none; color: #fff; border-radius: 6px; cursor: pointer; }
+        .secteur-btn.active { background: #dc2626; }
+        .result { background: #262626; padding: 20px; margin: 20px 0; border-radius: 8px; border-left: 4px solid #16a34a; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 SaaS Devis IA - Version Simple</h1>
+        
+        <nav style="margin: 20px 0;">
+            <a href="/" style="color: #dc2626; margin-right: 20px;">🏠 Accueil</a>
+            <a href="/historique" style="color: #dc2626; margin-right: 20px;">📋 Historique</a>
+            <a href="/clients" style="color: #dc2626; margin-right: 20px;">👥 Clients</a>
+            <a href="/stats" style="color: #dc2626;">📊 Stats</a>
+        </nav>
+        
+        <h3>🎯 Secteur d'activité</h3>
+        <div>
+            <button class="secteur-btn active" onclick="selectSecteur('renovation')">🏗️ Rénovation</button>
+            <button class="secteur-btn" onclick="selectSecteur('web')">💻 Web</button>
+            <button class="secteur-btn" onclick="selectSecteur('marketing')">📱 Marketing</button>
+        </div>
+        
+        <h3>📝 Description de votre projet</h3>
+        <textarea id="description" rows="4" placeholder="Décrivez votre projet...">cuisine 15m2 carrelage peinture</textarea>
+        
+        <button class="btn" onclick="generateQuote()">🤖 Générer le devis IA</button>
+        
+        <div id="result" style="display:none;"></div>
+    </div>
+    
+    <script>
+        let currentSecteur = 'renovation';
+        
+        function selectSecteur(secteur) {
+            currentSecteur = secteur;
+            document.querySelectorAll('.secteur-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+        
+        async function generateQuote() {
+            const description = document.getElementById('description').value;
+            if (!description.trim()) {
+                alert('Veuillez décrire votre projet !');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/generate-quote', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        description: description,
+                        secteur: currentSecteur
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayResult(data.quote);
+                } else {
+                    alert('Erreur: ' + data.error);
+                }
+            } catch (error) {
+                alert('Erreur: ' + error.message);
+            }
+        }
+        
+        function displayResult(quote) {
+            const resultDiv = document.getElementById('result');
+            
+            let itemsHtml = '';
+            quote.items.forEach(item => {
+                itemsHtml += `<p>• ${item.description}: ${item.total.toFixed(2)} €</p>`;
+            });
+            
+            resultDiv.innerHTML = `
+                <div class="result">
+                    <h3>✅ Devis généré automatiquement</h3>
+                    <p><strong>Numéro:</strong> ${quote.numero}</p>
+                    <p><strong>Secteur:</strong> ${quote.secteur}</p>
+                    <h4>Prestations:</h4>
+                    ${itemsHtml}
+                    <h4>Total: ${quote.total_ttc.toFixed(2)} € TTC</h4>
+                    <a href="/pdf/${quote.id}" class="btn" target="_blank">📄 Télécharger PDF</a>
+                </div>
+            `;
+            
+            resultDiv.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
